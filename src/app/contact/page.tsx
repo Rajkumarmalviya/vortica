@@ -133,47 +133,29 @@ export default function ContactPage() {
     }
   };
 
-  const validateForm = () => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    // Validate inline without touching state first
     const newErrors: Record<string, string> = {};
-    
     if (!formData.name.trim()) newErrors.name = "Name is required";
     if (!formData.email.trim()) newErrors.email = "Email is required";
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = "Email is invalid";
     if (!formData.message.trim()) newErrors.message = "Message is required";
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validateForm()) return;
-    
+    if (Object.keys(newErrors).length > 0) {
+      e.preventDefault();
+      setErrors(newErrors);
+      return;
+    }
+
+    // Valid — show loader, track, then let the native form POST to formsubmit.co
     setFormStatus("submitting");
-    
-    // Track form submission
-    trackEvent(AnalyticsEvents.FORM_SUBMIT, { 
-      form_name: "contact_form", 
+    trackEvent(AnalyticsEvents.FORM_SUBMIT, {
+      form_name: "contact_form",
       location: "contact",
       service: formData.service,
-      budget: formData.budget 
+      budget: formData.budget,
     });
-    
-    // Simulate form submission (replace with actual API call)
-    try {
-      // In production, replace with your API endpoint
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // For formsubmit.co integration
-      const formElement = e.target as HTMLFormElement;
-      formElement.submit();
-      
-      setFormStatus("success");
-    } catch (error) {
-      setFormStatus("error");
-      console.error("Form submission error:", error);
-    }
+    // Do NOT call e.preventDefault() here — let the browser POST naturally
   };
 
   return (
